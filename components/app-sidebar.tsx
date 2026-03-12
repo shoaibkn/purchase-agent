@@ -4,18 +4,21 @@ import * as React from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
-  Bot,
+  Brain,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Command,
+  Contact,
   Frame,
+  Inbox,
   LifeBuoy,
-  Map,
-  PieChart,
+  Mail,
+  Package,
   Send,
   Settings2,
-  SquareTerminal,
+  Sparkles,
+  Users,
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -41,87 +44,133 @@ const data = {
   },
   navMain: [
     {
-      title: "Playground",
-      url: "#",
-      icon: SquareTerminal,
+      title: "Materials",
+      url: "/materials",
+      icon: Package,
       isActive: true,
       items: [
         {
-          title: "History",
-          url: "#",
+          title: "All Materials",
+          url: "/materials",
         },
         {
-          title: "Starred",
-          url: "#",
+          title: "Categories",
+          url: "/materials/categories",
         },
         {
-          title: "Settings",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Models",
-      url: "#",
-      icon: Bot,
-      items: [
-        {
-          title: "Genesis",
-          url: "#",
-        },
-        {
-          title: "Explorer",
-          url: "#",
-        },
-        {
-          title: "Quantum",
-          url: "#",
+          title: "Add Material",
+          url: "/materials/add-material",
         },
       ],
     },
     {
-      title: "Documentation",
-      url: "#",
-      icon: BookOpen,
+      title: "Suppliers",
+      url: "/suppliers",
+      icon: Users,
       items: [
         {
-          title: "Introduction",
-          url: "#",
+          title: "All Suppliers",
+          url: "/suppliers",
         },
         {
-          title: "Get Started",
-          url: "#",
+          title: "Add Supplier",
+          url: "/suppliers/add-supplier",
         },
         {
-          title: "Tutorials",
-          url: "#",
+          title: "Contacts",
+          url: "/suppliers/contacts",
+        },
+      ],
+    },
+    {
+      title: "Purchase Order",
+      url: "/purchase-order",
+      icon: ClipboardList,
+      items: [
+        {
+          title: "All Orders",
+          url: "/purchase-order",
         },
         {
-          title: "Changelog",
-          url: "#",
+          title: "Create Order",
+          url: "/purchase-order/create-order",
+        },
+        {
+          title: "Pending",
+          url: "/purchase-order/pending",
+        },
+        {
+          title: "Completed",
+          url: "/purchase-order/completed",
+        },
+        {
+          title: "GRN / Receive Goods",
+          url: "/purchase-order/grn",
+        },
+        {
+          title: "GRN Listing",
+          url: "/purchase-order/grn-list",
+        },
+      ],
+    },
+    {
+      title: "Emails",
+      url: "/emails",
+      icon: Mail,
+      items: [
+        {
+          title: "Inbox",
+          url: "/emails/inbox",
+        },
+        {
+          title: "Sent",
+          url: "/emails/sent",
+        },
+        {
+          title: "Templates",
+          url: "/emails/templates",
+        },
+      ],
+    },
+    {
+      title: "Agent Skills",
+      url: "/agent-skills",
+      icon: Brain,
+      items: [
+        {
+          title: "Overview",
+          url: "/agent-skills",
+        },
+        {
+          title: "Configure",
+          url: "/agent-skills/configure",
+        },
+        {
+          title: "Test",
+          url: "/agent-skills/test",
         },
       ],
     },
     {
       title: "Settings",
-      url: "#",
+      url: "/settings",
       icon: Settings2,
       items: [
         {
           title: "General",
-          url: "#",
+          url: "/settings/general",
         },
         {
           title: "Team",
-          url: "#",
+          url: "/settings/team",
         },
         {
           title: "Billing",
-          url: "#",
+          url: "/settings/billing",
         },
         {
           title: "Limits",
-          url: "#",
+          url: "/settings/limits",
         },
       ],
     },
@@ -147,12 +196,12 @@ const data = {
     {
       name: "Sales & Marketing",
       url: "#",
-      icon: PieChart,
+      icon: Contact,
     },
     {
       name: "Travel",
       url: "#",
-      icon: Map,
+      icon: Inbox,
     },
   ],
 };
@@ -193,7 +242,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />
-        <NavProjects projects={data.projects} />
+        {/*<NavProjects projects={data.projects} />*/}
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>

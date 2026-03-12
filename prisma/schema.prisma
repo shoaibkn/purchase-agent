@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  COMPLETED
+  CANCELLED
+}
+
+enum EmailActorType {
+  SUPPLIER
+  AGENT
+  PURCHASER
+}
+
+enum EmailFolder {
+  INBOX
+  SENT
+  TEMPLATE
+  DRAFT
+}
+
+model Material {
+  id         String              @id @default(cuid())
+  sku        String              @unique
+  name       String
+  description String?
+  category   String
+  unit       String
+  unitCost   Decimal             @db.Decimal(10, 2)
+  stockQty   Int                 @default(0)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  purchaseOrderItems PurchaseOrderItem[]
+  goodsReceiptItems  GoodsReceiptItem[]
+
+  @@index([category])
+}
+
+model Supplier {
+  id        String          @id @default(cuid())
+  name      String
+  email     String          @unique
+  phone     String?
+  address   String?
+  isActive  Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  purchaseOrders PurchaseOrder[]
+
+  @@index([name])
+}
+
+model PurchaseOrder {
+  id           String               @id @default(cuid())
+  poNumber     String               @unique
+  supplierId   String
+  status       PurchaseOrderStatus  @default(DRAFT)
+  orderDate    DateTime             @default(now())
+  expectedDate DateTime?
+  notes        String?
+  totalAmount  Decimal              @db.Decimal(12, 2) @default(0)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  supplier Supplier             @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  items    PurchaseOrderItem[]
+  goodsReceipts GoodsReceipt[]
+
+  @@index([supplierId])
+  @@index([status])
+}
+
+model PurchaseOrderItem {
+  id              String   @id @default(cuid())
+  purchaseOrderId String
+  materialId      String
+  quantity        Int
+  unitPrice       Decimal  @db.Decimal(10, 2)
+  lineTotal       Decimal  @db.Decimal(12, 2)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  material      Material      @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  goodsReceiptItems GoodsReceiptItem[]
+
+  @@index([purchaseOrderId])
+  @@index([materialId])
+}
+
+model GoodsReceipt {
+  id              String   @id @default(cuid())
+  grnNumber       String   @unique
+  purchaseOrderId String
+  receivedDate    DateTime @default(now())
+  receivedBy      String
+  referenceNo     String?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  items         GoodsReceiptItem[]
+
+  @@index([purchaseOrderId])
+  @@index([receivedDate])
+}
+
+model GoodsReceiptItem {
+  id                  String   @id @default(cuid())
+  goodsReceiptId      String
+  purchaseOrderItemId String
+  materialId          String
+  receivedQty         Int
+  acceptedQty         Int
+  rejectedQty         Int     @default(0)
+  overReceiptQty      Int     @default(0)
+  isOverReceipt       Boolean @default(false)
+  remarks             String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  goodsReceipt      GoodsReceipt      @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
+  purchaseOrderItem PurchaseOrderItem @relation(fields: [purchaseOrderItemId], references: [id], onDelete: Restrict)
+  material          Material          @relation(fields: [materialId], references: [id], onDelete: Restrict)
+
+  @@index([goodsReceiptId])
+  @@index([purchaseOrderItemId])
+  @@index([materialId])
+  @@index([isOverReceipt])
+}
+
+model EmailThread {
+  id            String         @id @default(cuid())
+  subject       String
+  lastMessageAt DateTime       @default(now())
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  messages EmailMessage[]
+
+  @@index([lastMessageAt])
+}
+
+model EmailMessage {
+  id              String         @id @default(cuid())
+  threadId        String
+  parentMessageId String?
+  fromActorType   EmailActorType
+  fromName        String
+  fromEmail       String
+  toActorType     EmailActorType
+  toName          String
+  toEmail         String
+  subject         String
+  body            String
+  folder          EmailFolder    @default(INBOX)
+  read            Boolean        @default(false)
+  starred         Boolean        @default(false)
+  important       Boolean        @default(false)
+  sentAt          DateTime       @default(now())
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  thread  EmailThread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  parent  EmailMessage? @relation("EmailMessageReplies", fields: [parentMessageId], references: [id], onDelete: SetNull)
+  replies EmailMessage[] @relation("EmailMessageReplies")
+  recipients EmailRecipient[]
+
+  @@index([threadId])
+  @@index([parentMessageId])
+  @@index([fromActorType])
+  @@index([toActorType])
+  @@index([folder])
+  @@index([important])
+  @@index([sentAt])
+}
+
+model EmailRecipient {
+  id        String         @id @default(cuid())
+  messageId String
+  actorType EmailActorType
+  name      String
+  email     String
+  createdAt DateTime       @default(now())
+
+  message EmailMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@index([actorType])
+  @@index([email])
+}
