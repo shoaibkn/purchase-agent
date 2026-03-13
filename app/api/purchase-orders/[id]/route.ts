@@ -111,6 +111,7 @@ export async function PATCH(
             purchaseOrderId: id,
             materialId: item.materialId,
             quantity: item.quantity,
+            requestedEdd: item.requestedEdd,
             unitPrice: item.unitPrice,
             lineTotal: item.quantity * item.unitPrice,
           })),

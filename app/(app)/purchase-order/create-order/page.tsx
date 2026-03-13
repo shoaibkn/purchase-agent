@@ -29,6 +29,7 @@ type Item = {
   materialId: string;
   quantity: number;
   unitPrice: number;
+  requestedEdd: string;
 };
 
 export default function CreateOrderPage() {
@@ -40,7 +41,9 @@ export default function CreateOrderPage() {
   const [supplierId, setSupplierId] = useState("");
   const [expectedDate, setExpectedDate] = useState("");
   const [notes, setNotes] = useState("");
-  const [items, setItems] = useState<Item[]>([{ materialId: "", quantity: 1, unitPrice: 0 }]);
+  const [items, setItems] = useState<Item[]>([
+    { materialId: "", quantity: 1, unitPrice: 0, requestedEdd: "" },
+  ]);
 
   useEffect(() => {
     async function load() {
@@ -62,7 +65,7 @@ export default function CreateOrderPage() {
   );
 
   function addLineItem() {
-    setItems((prev) => [...prev, { materialId: "", quantity: 1, unitPrice: 0 }]);
+    setItems((prev) => [...prev, { materialId: "", quantity: 1, unitPrice: 0, requestedEdd: "" }]);
   }
 
   function removeLineItem(index: number) {
@@ -90,7 +93,12 @@ export default function CreateOrderPage() {
       expectedDate: expectedDate ? new Date(expectedDate).toISOString() : null,
       notes,
       status: "PENDING",
-      items: items.filter((item) => item.materialId),
+      items: items
+        .filter((item) => item.materialId && item.requestedEdd)
+        .map((item) => ({
+          ...item,
+          requestedEdd: new Date(item.requestedEdd).toISOString(),
+        })),
     };
 
     if (payload.items.length === 0) {
@@ -114,7 +122,7 @@ export default function CreateOrderPage() {
     setSupplierId("");
     setExpectedDate("");
     setNotes("");
-    setItems([{ materialId: "", quantity: 1, unitPrice: 0 }]);
+    setItems([{ materialId: "", quantity: 1, unitPrice: 0, requestedEdd: "" }]);
   }
 
   return (
@@ -193,7 +201,7 @@ export default function CreateOrderPage() {
             </div>
 
             {items.map((item, index) => (
-              <div key={index} className="grid md:grid-cols-4 gap-2 border rounded-md p-2">
+              <div key={index} className="grid md:grid-cols-5 gap-2 border rounded-md p-2">
                 <Select
                   value={item.materialId}
                   onValueChange={(value) => {
@@ -230,6 +238,13 @@ export default function CreateOrderPage() {
                   min={0.01}
                   value={item.unitPrice}
                   onChange={(event) => updateItem(index, { unitPrice: Number(event.target.value) })}
+                  required
+                />
+
+                <Input
+                  type="date"
+                  value={item.requestedEdd}
+                  onChange={(event) => updateItem(index, { requestedEdd: event.target.value })}
                   required
                 />
 

@@ -29,6 +29,41 @@ enum EmailFolder {
   DRAFT
 }
 
+enum EddStatus {
+  PENDING
+  CONFIRMED
+  NEGOTIATING
+  AT_RISK
+  OVERDUE
+}
+
+enum AgentNoteSource {
+  AGENT
+  PURCHASER
+  SYSTEM
+}
+
+enum AgentActorType {
+  AGENT
+  SUPPLIER
+  PURCHASER
+}
+
+enum AgentRunTrigger {
+  MANUAL
+  PO_CREATED
+  SUPPLIER_REPLY
+  CHECK_OVERDUE
+  CHECK_PARTIAL
+}
+
+enum AgentRunStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
 model Material {
   id         String              @id @default(cuid())
   sku        String              @unique
@@ -58,6 +93,7 @@ model Supplier {
   updatedAt DateTime        @updatedAt
 
   purchaseOrders PurchaseOrder[]
+  agentRuns      AgentRun[]
 
   @@index([name])
 }
@@ -77,6 +113,10 @@ model PurchaseOrder {
   supplier Supplier             @relation(fields: [supplierId], references: [id], onDelete: Restrict)
   items    PurchaseOrderItem[]
   goodsReceipts GoodsReceipt[]
+  emailThreads EmailThread[]
+  agentNotes AgentPurchaseOrderNote[]
+  communicationLogs AgentCommunicationLog[]
+  agentRuns AgentRun[]
 
   @@index([supplierId])
   @@index([status])
@@ -87,6 +127,9 @@ model PurchaseOrderItem {
   purchaseOrderId String
   materialId      String
   quantity        Int
+  requestedEdd    DateTime
+  negotiatedEdd   DateTime?
+  eddStatus       EddStatus @default(PENDING)
   unitPrice       Decimal  @db.Decimal(10, 2)
   lineTotal       Decimal  @db.Decimal(12, 2)
   createdAt       DateTime @default(now())
@@ -144,14 +187,18 @@ model GoodsReceiptItem {
 
 model EmailThread {
   id            String         @id @default(cuid())
+  purchaseOrderId String?
   subject       String
   lastMessageAt DateTime       @default(now())
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
+  purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
   messages EmailMessage[]
+  communicationLogs AgentCommunicationLog[]
 
   @@index([lastMessageAt])
+  @@index([purchaseOrderId])
 }
 
 model EmailMessage {
@@ -201,4 +248,110 @@ model EmailRecipient {
   @@index([messageId])
   @@index([actorType])
   @@index([email])
+}
+
+model AgentPurchaseOrderNote {
+  id              String          @id @default(cuid())
+  purchaseOrderId String
+  source          AgentNoteSource
+  note            String
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseOrderId])
+  @@index([source])
+}
+
+model AgentCommunicationLog {
+  id              String         @id @default(cuid())
+  purchaseOrderId String?
+  emailThreadId   String?
+  actor           AgentActorType
+  action          String
+  summary         String
+  status          String
+  metadata        Json?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  emailThread   EmailThread?   @relation(fields: [emailThreadId], references: [id], onDelete: SetNull)
+
+  @@index([purchaseOrderId])
+  @@index([emailThreadId])
+  @@index([actor])
+}
+
+model AgentSkill {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  description String?
+  enabled     Boolean  @default(true)
+  config      Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  promptTemplate AgentPromptTemplate?
+}
+
+model AgentPromptTemplate {
+  id                    String   @id @default(cuid())
+  skillId               String   @unique
+  systemPrompt          String
+  userPrompt            String
+  outputContract        String
+  defaultSystemPrompt   String
+  defaultUserPrompt     String
+  defaultOutputContract String
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  skill AgentSkill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+}
+
+model AgentRun {
+  id              String         @id @default(cuid())
+  trigger         AgentRunTrigger
+  status          AgentRunStatus @default(PENDING)
+  purchaseOrderId String?
+  supplierId      String?
+  input           Json?
+  output          Json?
+  error           String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  supplier     Supplier?      @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([trigger])
+  @@index([status])
+  @@index([purchaseOrderId])
+  @@index([supplierId])
+}
+
+model AgentChatSession {
+  id        String   @id @default(cuid())
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages AgentChatMessage[]
+}
+
+model AgentChatMessage {
+  id          String   @id @default(cuid())
+  sessionId   String
+  role        String
+  content     String
+  contextJson Json?
+  createdAt   DateTime @default(now())
+
+  session AgentChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([createdAt])
 }

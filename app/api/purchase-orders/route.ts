@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { executeAgentRun } from "@/lib/agent-orchestrator";
 import { prisma } from "@/lib/prisma";
 import { purchaseOrderSchema, purchaseOrderStatusSchema } from "@/lib/validators";
 
@@ -94,6 +95,7 @@ export async function POST(request: NextRequest) {
           create: parsed.data.items.map((item) => ({
             materialId: item.materialId,
             quantity: item.quantity,
+            requestedEdd: item.requestedEdd,
             unitPrice: item.unitPrice,
             lineTotal: item.quantity * item.unitPrice,
           })),
@@ -104,6 +106,56 @@ export async function POST(request: NextRequest) {
         items: { include: { material: true } },
       },
     });
+
+    await prisma.agentPurchaseOrderNote.create({
+      data: {
+        purchaseOrderId: purchaseOrder.id,
+        source: "SYSTEM",
+        note: "PO created with requested EDD for all materials.",
+      },
+    });
+
+    const initialRun = await prisma.agentRun.create({
+      data: {
+        trigger: "PO_CREATED",
+        status: "RUNNING",
+        purchaseOrderId: purchaseOrder.id,
+        supplierId: purchaseOrder.supplierId,
+        input: {
+          poNumber: purchaseOrder.poNumber,
+          supplierId: purchaseOrder.supplierId,
+          expectedDate: purchaseOrder.expectedDate,
+          requestedEdds: purchaseOrder.items.map((item: (typeof purchaseOrder.items)[number]) => ({
+            itemId: item.id,
+            materialId: item.materialId,
+            requestedEdd: item.requestedEdd,
+          })),
+        },
+      },
+    });
+
+    try {
+      await executeAgentRun({
+        runId: initialRun.id,
+        trigger: "PO_CREATED",
+        purchaseOrderId: purchaseOrder.id,
+        instruction:
+          "A new purchase order was created. Draft and send supplier communication including item-wise requested EDD and ask for confirmation.",
+      });
+    } catch {
+      await prisma.agentCommunicationLog.create({
+        data: {
+          purchaseOrderId: purchaseOrder.id,
+          actor: "AGENT",
+          action: "PO_CREATED_AUTO_EXECUTION",
+          summary: "Auto-execution failed after PO creation. Review AgentRun for details.",
+          status: "FAILED",
+          metadata: {
+            runId: initialRun.id,
+          },
+        },
+      });
+    }
 
     return NextResponse.json(purchaseOrder, { status: 201 });
   } catch {

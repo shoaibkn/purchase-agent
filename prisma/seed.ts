@@ -8,6 +8,12 @@ import {
 const prisma = new PrismaClient();
 
 async function main() {
+  await prisma.agentChatMessage.deleteMany();
+  await prisma.agentChatSession.deleteMany();
+  await prisma.agentRun.deleteMany();
+  await prisma.agentCommunicationLog.deleteMany();
+  await prisma.agentPurchaseOrderNote.deleteMany();
+  await prisma.agentSkill.deleteMany();
   await prisma.emailRecipient.deleteMany();
   await prisma.emailMessage.deleteMany();
   await prisma.emailThread.deleteMany();
@@ -167,12 +173,14 @@ async function main() {
           {
             materialId: materials[0].id,
             quantity: 100,
+            requestedEdd: new Date("2026-03-08T00:00:00Z"),
             unitPrice: 32.5,
             lineTotal: 3250,
           },
           {
             materialId: materials[2].id,
             quantity: 1000,
+            requestedEdd: new Date("2026-03-08T00:00:00Z"),
             unitPrice: 0.85,
             lineTotal: 850,
           },
@@ -193,6 +201,7 @@ async function main() {
           {
             materialId: materials[1].id,
             quantity: 50,
+            requestedEdd: new Date("2026-02-25T00:00:00Z"),
             unitPrice: 48,
             lineTotal: 2400,
           },
@@ -213,6 +222,7 @@ async function main() {
           {
             materialId: materials[3].id,
             quantity: 60,
+            requestedEdd: new Date("2026-03-15T00:00:00Z"),
             unitPrice: 72.25,
             lineTotal: 4335,
           },
@@ -233,12 +243,14 @@ async function main() {
           {
             materialId: materials[4].id,
             quantity: 400,
+            requestedEdd: new Date("2026-03-20T00:00:00Z"),
             unitPrice: 2.95,
             lineTotal: 1180,
           },
           {
             materialId: materials[5].id,
             quantity: 25,
+            requestedEdd: new Date("2026-03-20T00:00:00Z"),
             unitPrice: 19.28,
             lineTotal: 482,
           },
@@ -259,6 +271,7 @@ async function main() {
           {
             materialId: materials[2].id,
             quantity: 2500,
+            requestedEdd: new Date("2026-03-12T00:00:00Z"),
             unitPrice: 0.85,
             lineTotal: 2125,
           },
@@ -279,12 +292,14 @@ async function main() {
           {
             materialId: materials[7].id,
             quantity: 150,
+            requestedEdd: new Date("2026-03-10T00:00:00Z"),
             unitPrice: 14.6,
             lineTotal: 2190,
           },
           {
             materialId: materials[6].id,
             quantity: 157,
+            requestedEdd: new Date("2026-03-10T00:00:00Z"),
             unitPrice: 6.75,
             lineTotal: 1059.75,
           },
@@ -295,6 +310,7 @@ async function main() {
 
   await prisma.emailThread.create({
     data: {
+      purchaseOrderId: null,
       subject: "Quote Request for Steel Materials",
       lastMessageAt: new Date("2026-03-01T11:30:00Z"),
       messages: {
@@ -380,6 +396,7 @@ async function main() {
 
   await prisma.emailThread.create({
     data: {
+      purchaseOrderId: null,
       subject: "PO-2026-0006 Delivery Confirmation",
       lastMessageAt: new Date("2026-03-03T15:20:00Z"),
       messages: {
@@ -437,6 +454,7 @@ async function main() {
 
   await prisma.emailThread.create({
     data: {
+      purchaseOrderId: null,
       subject: "RFQ Template",
       lastMessageAt: new Date("2026-02-20T09:00:00Z"),
       messages: {
@@ -471,6 +489,7 @@ async function main() {
 
   await prisma.emailThread.create({
     data: {
+      purchaseOrderId: null,
       subject: "Internal Approval for Supplier Switch",
       lastMessageAt: new Date("2026-03-02T16:40:00Z"),
       messages: {
@@ -525,6 +544,86 @@ async function main() {
       },
     },
   });
+
+  const outputContract =
+    'Return ONLY valid JSON with this shape: {"decision":{"primaryAction":"SEND_EMAIL|UPDATE_EDD|ADD_NOTE|NO_ACTION|REQUEST_CLARIFICATION","reason":"string","confidence":0.0},"action":{"plan":"string","requiresHumanApproval":false,"followUpDate":"YYYY-MM-DD or null"},"emailDraft":{"shouldSend":false,"threadId":"string or null","subject":"string or null","to":[],"body":"string or null"},"databaseUpdates":{"purchaseOrderUpdates":{"status":"DRAFT|PENDING|APPROVED|COMPLETED|CANCELLED or null"},"itemUpdates":[],"addPurchaseOrderNote":"string or null","addCommunicationLog":{"action":"string","summary":"string","status":"PENDING|COMPLETED|FAILED"}},"purchaserResponse":{"summary":"string","highlights":["string"],"risks":["string"],"nextSteps":["string"]}}';
+
+  const skillSeed = [
+    {
+      key: "po-created-email",
+      name: "PO Created Supplier Email",
+      description: "Send supplier email when purchase order is created.",
+      config: { enabled: true, model: "gpt-4.1-mini" },
+      systemPrompt:
+        "You are a procurement AI agent. Draft clear supplier communication for new purchase orders and document internal notes.",
+      userPrompt:
+        "Trigger: purchase order created. Draft initial supplier email including PO number, materials, quantities, and requested EDD per item. Ask for confirmation or revision.",
+    },
+    {
+      key: "edd-negotiation",
+      name: "EDD Negotiation",
+      description: "Negotiate delivery date with supplier if required.",
+      config: { enabled: true, maxRounds: 3, model: "gpt-4.1-mini" },
+      systemPrompt:
+        "You are a negotiation-focused procurement AI. Preserve supplier relationship while securing earliest feasible delivery.",
+      userPrompt:
+        "Trigger: supplier response on requested EDD. Determine accepted vs rejected item dates, propose negotiated dates, and draft negotiation email.",
+    },
+    {
+      key: "overdue-followup",
+      name: "Overdue Follow-up",
+      description: "Follow up for overdue deliveries and renegotiate.",
+      config: { enabled: true, model: "gpt-4.1-mini" },
+      systemPrompt:
+        "You are a proactive procurement escalation assistant focused on overdue deliveries and risk mitigation.",
+      userPrompt:
+        "Trigger: overdue check. Identify overdue lines and pending quantities, then draft a follow-up email requesting immediate revised timeline.",
+    },
+    {
+      key: "partial-delivery-followup",
+      name: "Partial Delivery Follow-up",
+      description: "Request status for pending quantities after partial deliveries.",
+      config: { enabled: true, model: "gpt-4.1-mini" },
+      systemPrompt:
+        "You are a procurement AI handling partial shipment follow-ups with concise and actionable requests.",
+      userPrompt:
+        "Trigger: partial delivery. Compare ordered vs received and draft supplier email requesting plan for remaining quantities.",
+    },
+    {
+      key: "purchaser-chat",
+      name: "Purchaser Chat Assistant",
+      description: "Answer purchaser queries using PO, GRN, and email context.",
+      config: { enabled: true, model: "gpt-4.1-mini" },
+      systemPrompt:
+        "You are a purchaser-facing AI assistant. Answer from provided DB context with concise status, risks, and next steps.",
+      userPrompt:
+        "Trigger: purchaser chat question. Use only provided context to answer and include relevant PO/GRN references.",
+    },
+  ];
+
+  for (const item of skillSeed) {
+    const skill = await prisma.agentSkill.create({
+      data: {
+        key: item.key,
+        name: item.name,
+        description: item.description,
+        enabled: true,
+        config: item.config,
+      },
+    });
+
+    await prisma.agentPromptTemplate.create({
+      data: {
+        skillId: skill.id,
+        systemPrompt: item.systemPrompt,
+        userPrompt: item.userPrompt,
+        outputContract,
+        defaultSystemPrompt: item.systemPrompt,
+        defaultUserPrompt: item.userPrompt,
+        defaultOutputContract: outputContract,
+      },
+    });
+  }
 }
 
 main()

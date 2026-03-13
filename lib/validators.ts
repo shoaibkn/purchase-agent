@@ -22,6 +22,7 @@ export const purchaseOrderItemSchema = z.object({
   materialId: z.string().trim().min(1),
   quantity: z.coerce.number().int().min(1),
   unitPrice: z.coerce.number().positive(),
+  requestedEdd: z.coerce.date(),
 });
 
 export const purchaseOrderSchema = z.object({

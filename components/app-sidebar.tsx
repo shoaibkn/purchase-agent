@@ -146,8 +146,16 @@ const data = {
           url: "/agent-skills/configure",
         },
         {
+          title: "Prompts",
+          url: "/agent-skills/prompts",
+        },
+        {
           title: "Test",
           url: "/agent-skills/test",
+        },
+        {
+          title: "Purchaser Chat",
+          url: "/agent-chat",
         },
       ],
     },

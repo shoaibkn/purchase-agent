@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createGrnSchema } from "@/lib/validators";
 
+type Tx = {
+  goodsReceipt: typeof prisma.goodsReceipt;
+  material: typeof prisma.material;
+  purchaseOrderItem: typeof prisma.purchaseOrderItem;
+  purchaseOrder: typeof prisma.purchaseOrder;
+};
+
 function buildGrnNumber(sequence: number) {
   const year = new Date().getFullYear();
   return `GRN-${year}-${String(sequence).padStart(4, "0")}`;
@@ -155,9 +162,8 @@ export async function POST(request: NextRequest) {
       };
     });
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const created = await prisma.$transaction(
-      async (tx: any) => {
+      async (tx: Tx) => {
         const grn = await tx.goodsReceipt.create({
           data: {
             grnNumber,
