@@ -217,6 +217,8 @@ model EmailMessage {
   read            Boolean        @default(false)
   starred         Boolean        @default(false)
   important       Boolean        @default(false)
+  processed        Boolean        @default(false)
+  processedAt      DateTime?
   sentAt          DateTime       @default(now())
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -233,6 +235,7 @@ model EmailMessage {
   @@index([folder])
   @@index([important])
   @@index([sentAt])
+  @@index([processed])
 }
 
 model EmailRecipient {

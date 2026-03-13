@@ -77,6 +77,10 @@ export async function POST(request: NextRequest) {
       instruction: payload.instruction,
     });
 
+    if (!executed) {
+      return NextResponse.json({ error: "Agent execution failed" }, { status: 500 });
+    }
+
     return NextResponse.json(executed.run, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to run agent";

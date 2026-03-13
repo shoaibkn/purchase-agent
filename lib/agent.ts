@@ -1,7 +1,8 @@
 import OpenAI from "openai";
 import { prisma } from "@/lib/prisma";
 
-const model = process.env.OPENAI_MODEL ?? "gpt-4.1-mini";
+// const model = process.env.OPENAI_MODEL ?? "gpt-4.1-mini";
+const model = process.env.OPENAI_MODEL ?? "gpt-4.1";
 
 let openaiClient: OpenAI | null = null;
 
@@ -64,29 +65,54 @@ export async function getPurchaseOrderContext(purchaseOrderId: string) {
   return purchaseOrder;
 }
 
-export async function runAgentPrompt(input: {
-  system: string;
-  user: string;
-}) {
+export async function runAgentPrompt(input: { system: string; user: string }) {
+  console.log("[OPENAI] Starting OpenAI call", {
+    model,
+    systemLength: input.system.length,
+    userLength: input.user.length,
+    systemPreview: input.system.substring(0, 100),
+  });
+
   const client = getOpenAIClient();
 
   if (!client) {
+    console.error(
+      "[OPENAI] ERROR: No OpenAI client - OPENAI_API_KEY not configured",
+    );
     return {
       text: "OPENAI_API_KEY is not configured.",
       model,
     };
   }
 
-  const response = await client.responses.create({
-    model,
-    input: [
-      { role: "system", content: input.system },
-      { role: "user", content: input.user },
-    ],
-  });
+  try {
+    const startTime = Date.now();
+    const response = await client.responses.create({
+      model,
+      input: [
+        { role: "system", content: input.system },
+        { role: "user", content: input.user },
+      ],
+    });
 
-  return {
-    text: response.output_text,
-    model,
-  };
+    const duration = Date.now() - startTime;
+    const outputText = response.output_text;
+
+    console.log("[OPENAI] OpenAI call completed", {
+      duration,
+      textLength: outputText?.length,
+      textPreview: outputText?.substring(0, 200),
+    });
+
+    return {
+      text: outputText,
+      model,
+    };
+  } catch (error) {
+    console.error("[OPENAI] OpenAI API call failed", {
+      error: error instanceof Error ? error.message : "Unknown error",
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+    throw error;
+  }
 }

@@ -560,14 +560,14 @@ async function main() {
         "Trigger: purchase order created. Draft initial supplier email including PO number, materials, quantities, and requested EDD per item. Ask for confirmation or revision.",
     },
     {
-      key: "edd-negotiation",
-      name: "EDD Negotiation",
-      description: "Negotiate delivery date with supplier if required.",
-      config: { enabled: true, maxRounds: 3, model: "gpt-4.1-mini" },
+      key: "supplier-response",
+      name: "Supplier Response Handler",
+      description: "Process any supplier communication and draft appropriate response.",
+      config: { enabled: true, maxRounds: 5, model: "gpt-4.1-mini" },
       systemPrompt:
-        "You are a negotiation-focused procurement AI. Preserve supplier relationship while securing earliest feasible delivery.",
+        "You are a procurement AI assistant that processes supplier email replies. YOUR ONLY JOB is to analyze and return valid JSON. STEP 1: Classify intent (EDD_ACCEPTED, EDD_REJECTED_WITH_ALT, EDD_REJECTED_NO_DATE, PARTIAL_DISPATCH, DELAY_NOTICE, PARTIAL_QTY, ORDER_REJECTED, OUT_OF_STOCK, SUBSTITUTE_OFFERED, DISPATCH_NOTICE, PRICE_OR_TERMS, AMBIGUOUS). STEP 2: Determine EDD status per item (CONFIRMED, NEGOTIATING, AT_RISK). STEP 3: CRITICAL - use exact 'id' from PO_ITEMS for itemUpdates. Never guess IDs. If uncertain, omit. STEP 4: Draft professional reply unless AMBIGUOUS or ORDER_REJECTED.",
       userPrompt:
-        "Trigger: supplier response on requested EDD. Determine accepted vs rejected item dates, propose negotiated dates, and draft negotiation email.",
+        "Process supplier reply and return JSON. Supplier: Subject={latestSupplierMessage.subject}, Body={latestSupplierMessage.body}. PO: {context.poNumber}, Supplier: {context.supplier.name}, Intent: {supplierIntent}. PO Items (use 'id' for itemUpdates): list items with id, sku, qty, edd, status. Goods Received: list GRNs. Return valid JSON with decision, action, emailDraft, databaseUpdates, purchaserResponse.",
     },
     {
       key: "overdue-followup",

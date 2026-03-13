@@ -13,7 +13,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { AlertCircle, Mail, MailOpen, MailPlus, Reply, ReplyAll, Send, Star, X } from "lucide-react";
+import {
+  AlertCircle,
+  Mail,
+  MailOpen,
+  MailPlus,
+  Reply,
+  ReplyAll,
+  Send,
+  Star,
+  X,
+} from "lucide-react";
 
 export type EmailActorType = "SUPPLIER" | "AGENT" | "PURCHASER";
 
@@ -79,7 +89,10 @@ const actorProfiles: Record<EmailActorType, { name: string; email: string }> = {
 };
 
 const actorOptions: EmailActorType[] = ["AGENT", "PURCHASER", "SUPPLIER"];
-const sharedFromAddresses = ["purchase@company.com", "purchase+agent@company.com"];
+const sharedFromAddresses = [
+  "purchase@company.com",
+  "purchase+agent@company.com",
+];
 
 function formatDate(dateString: string) {
   return new Date(dateString).toLocaleDateString("en-US", {
@@ -111,23 +124,32 @@ function actorLabel(actorType: EmailActorType) {
 
 export function EmailClient({ folder }: { folder: EmailFolder }) {
   const [threads, setThreads] = useState<EmailThreadSummary[]>([]);
-  const [selectedThread, setSelectedThread] = useState<EmailThreadDetail | null>(null);
+  const [selectedThread, setSelectedThread] =
+    useState<EmailThreadDetail | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isComposing, setIsComposing] = useState(false);
   const [viewAs, setViewAs] = useState<EmailActorType>("AGENT");
   const [senderType, setSenderType] = useState<EmailActorType>("AGENT");
   const [fromAddress, setFromAddress] = useState("purchase+agent@company.com");
-  const [recipientType, setRecipientType] = useState<EmailActorType>("SUPPLIER");
+  const [recipientType, setRecipientType] =
+    useState<EmailActorType>("SUPPLIER");
   const [contacts, setContacts] = useState<EmailContact[]>([]);
   const [selectedContactKey, setSelectedContactKey] = useState("");
-  const [composeRecipients, setComposeRecipients] = useState<EmailContact[]>([]);
+  const [composeRecipients, setComposeRecipients] = useState<EmailContact[]>(
+    [],
+  );
   const [composeSubject, setComposeSubject] = useState("");
   const [composeBody, setComposeBody] = useState("");
-  const [replyParentMessageId, setReplyParentMessageId] = useState<string | undefined>();
+  const [replyParentMessageId, setReplyParentMessageId] = useState<
+    string | undefined
+  >();
   const [replyThreadId, setReplyThreadId] = useState<string | undefined>();
   const [message, setMessage] = useState("");
 
-  const selectedThreadMessages = useMemo(() => selectedThread?.messages ?? [], [selectedThread]);
+  const selectedThreadMessages = useMemo(
+    () => selectedThread?.messages ?? [],
+    [selectedThread],
+  );
 
   async function loadThreads(query?: string) {
     const params = new URLSearchParams({ folder, viewAs });
@@ -213,13 +235,17 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
     if (!key) return;
     const [actorType, email] = key.split("|");
     const contact = contacts.find(
-      (item) => item.actorType === actorType && item.email.toLowerCase() === email.toLowerCase(),
+      (item) =>
+        item.actorType === actorType &&
+        item.email.toLowerCase() === email.toLowerCase(),
     );
 
     if (!contact) return;
 
     const alreadyAdded = composeRecipients.some(
-      (item) => item.actorType === contact.actorType && item.email.toLowerCase() === contact.email.toLowerCase(),
+      (item) =>
+        item.actorType === contact.actorType &&
+        item.email.toLowerCase() === contact.email.toLowerCase(),
     );
 
     if (alreadyAdded) return;
@@ -230,7 +256,10 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
     setComposeRecipients((prev) =>
       prev.filter(
         (recipient) =>
-          !(recipient.email.toLowerCase() === email.toLowerCase() && recipient.actorType === actorType),
+          !(
+            recipient.email.toLowerCase() === email.toLowerCase() &&
+            recipient.actorType === actorType
+          ),
       ),
     );
   }
@@ -248,7 +277,11 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
   function openNewEmail() {
     setMessage("");
     setSenderType(viewAs);
-    setFromAddress(viewAs === "PURCHASER" ? "purchase@company.com" : "purchase+agent@company.com");
+    setFromAddress(
+      viewAs === "PURCHASER"
+        ? "purchase@company.com"
+        : "purchase+agent@company.com",
+    );
     setRecipientType(viewAs === "SUPPLIER" ? "AGENT" : "SUPPLIER");
     setComposeRecipients([]);
     setIsComposing(true);
@@ -256,7 +289,10 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
 
   function openReply(targetMessage: EmailMessage, includeAll: boolean) {
     const toType = targetMessage.fromActorType;
-    const defaultFromAddress = viewAs === "PURCHASER" ? "purchase@company.com" : "purchase+agent@company.com";
+    const defaultFromAddress =
+      viewAs === "PURCHASER"
+        ? "purchase@company.com"
+        : "purchase+agent@company.com";
     const allReplyRecipients = [
       {
         actorType: targetMessage.fromActorType,
@@ -269,7 +305,8 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
         email: recipient.email,
       })),
     ].filter((recipient, index, all) => {
-      const isSelfAddress = recipient.email.toLowerCase() === defaultFromAddress.toLowerCase();
+      const isSelfAddress =
+        recipient.email.toLowerCase() === defaultFromAddress.toLowerCase();
       if (isSelfAddress) return false;
       return (
         all.findIndex(
@@ -294,7 +331,11 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
             },
           ],
     );
-    setComposeSubject(targetMessage.subject.startsWith("Re:") ? targetMessage.subject : `Re: ${targetMessage.subject}`);
+    setComposeSubject(
+      targetMessage.subject.startsWith("Re:")
+        ? targetMessage.subject
+        : `Re: ${targetMessage.subject}`,
+    );
     setComposeBody(
       includeAll
         ? `\n\n--- Previous Message ---\nFrom: ${targetMessage.fromName} <${targetMessage.fromEmail}>\n${targetMessage.body}`
@@ -312,7 +353,17 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
       setMessage("Add at least one recipient.");
       return;
     }
-
+    console.log(
+      JSON.stringify({
+        fromActorType: senderType,
+        fromAddress,
+        recipients: composeRecipients,
+        subject: composeSubject,
+        body: composeBody,
+        threadId: replyThreadId,
+        parentMessageId: replyParentMessageId,
+      }),
+    );
     const response = await fetch("/api/emails/send", {
       method: "POST",
       headers: {
@@ -335,6 +386,7 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
     }
 
     const data = await response.json();
+    console.log(data);
     setMessage("Email saved and sent in mock inbox.");
     resetCompose();
     await loadThreads(searchQuery);
@@ -355,7 +407,11 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
               onChange={(event) => setSearchQuery(event.target.value)}
               className="w-full h-9"
             />
-            <Button size="icon" variant="outline" onClick={() => loadThreads(searchQuery)}>
+            <Button
+              size="icon"
+              variant="outline"
+              onClick={() => loadThreads(searchQuery)}
+            >
               <Send className="h-4 w-4" />
             </Button>
             <Button size="icon" onClick={openNewEmail}>
@@ -364,7 +420,10 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">View As</span>
-            <Select value={viewAs} onValueChange={(value) => setViewAs(value as EmailActorType)}>
+            <Select
+              value={viewAs}
+              onValueChange={(value) => setViewAs(value as EmailActorType)}
+            >
               <SelectTrigger className="h-8">
                 <SelectValue />
               </SelectTrigger>
@@ -391,7 +450,12 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
 
               <div className="grid gap-2">
                 <div className="grid grid-cols-2 gap-2">
-                  <Select value={senderType} onValueChange={(value) => setSenderType(value as EmailActorType)}>
+                  <Select
+                    value={senderType}
+                    onValueChange={(value) =>
+                      setSenderType(value as EmailActorType)
+                    }
+                  >
                     <SelectTrigger className="h-8">
                       <SelectValue placeholder="Send As" />
                     </SelectTrigger>
@@ -405,7 +469,9 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
                   </Select>
                   <Select
                     value={recipientType}
-                    onValueChange={(value) => setRecipientType(value as EmailActorType)}
+                    onValueChange={(value) =>
+                      setRecipientType(value as EmailActorType)
+                    }
                   >
                     <SelectTrigger className="h-8">
                       <SelectValue placeholder="Recipient Type" />
@@ -449,7 +515,9 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
                     </SelectTrigger>
                     <SelectContent>
                       {contacts
-                        .filter((contact) => contact.actorType === recipientType)
+                        .filter(
+                          (contact) => contact.actorType === recipientType,
+                        )
                         .map((contact) => {
                           const key = `${contact.actorType}|${contact.email}`;
                           return (
@@ -482,7 +550,12 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
                         <button
                           type="button"
                           className="text-muted-foreground hover:text-foreground"
-                          onClick={() => removeRecipient(recipient.email, recipient.actorType)}
+                          onClick={() =>
+                            removeRecipient(
+                              recipient.email,
+                              recipient.actorType,
+                            )
+                          }
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -506,7 +579,11 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
                 />
 
                 <div className="flex items-center justify-end gap-2">
-                  {message ? <p className="text-xs text-muted-foreground mr-auto">{message}</p> : null}
+                  {message ? (
+                    <p className="text-xs text-muted-foreground mr-auto">
+                      {message}
+                    </p>
+                  ) : null}
                   <Button size="sm" onClick={handleSend}>
                     <Send className="h-4 w-4" />
                     Send
@@ -517,7 +594,9 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
           )}
 
           {threads.length === 0 && !isComposing ? (
-            <div className="p-8 text-center text-muted-foreground">No threads in this folder.</div>
+            <div className="p-8 text-center text-muted-foreground">
+              No threads in this folder.
+            </div>
           ) : (
             threads.map((thread) => {
               const preview = thread.latestMessage;
@@ -541,13 +620,17 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
                     </Avatar>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm truncate font-semibold">{thread.subject}</span>
+                        <span className="text-sm truncate font-semibold">
+                          {thread.subject}
+                        </span>
                         <span className="text-xs text-muted-foreground shrink-0">
                           {formatTime(thread.lastMessageAt)}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground truncate">
-                        {preview ? `${preview.fromName}: ${preview.body}` : "No messages"}
+                        {preview
+                          ? `${preview.fromName}: ${preview.body}`
+                          : "No messages"}
                       </p>
                       <div className="mt-1 flex items-center gap-2">
                         {preview?.important ? (
@@ -557,7 +640,9 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
                           </Badge>
                         ) : null}
                         {thread.unreadCount > 0 ? (
-                          <Badge variant="secondary">{thread.unreadCount} unread</Badge>
+                          <Badge variant="secondary">
+                            {thread.unreadCount} unread
+                          </Badge>
                         ) : null}
                       </div>
                     </div>
@@ -574,8 +659,12 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
           <>
             <div className="px-6 py-4 border-b bg-background/70">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-xl font-semibold truncate">{selectedThread.subject}</h2>
-                <Badge variant="outline">{selectedThreadMessages.length} messages</Badge>
+                <h2 className="text-xl font-semibold truncate">
+                  {selectedThread.subject}
+                </h2>
+                <Badge variant="outline">
+                  {selectedThreadMessages.length} messages
+                </Badge>
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
                 {Array.from(
@@ -591,7 +680,10 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
                       }),
                   ).values(),
                 ).map((participant) => (
-                  <Badge key={`${participant.name}:${participant.email}`} variant="secondary">
+                  <Badge
+                    key={`${participant.name}:${participant.email}`}
+                    variant="secondary"
+                  >
                     {participant.name} ({participant.email})
                   </Badge>
                 ))}
@@ -606,27 +698,45 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
                   <article
                     key={messageItem.id}
                     className={`rounded-lg border p-4 md:p-5 shadow-xs ${
-                      !messageItem.read ? "bg-muted/30 border-primary/40" : "bg-background"
+                      !messageItem.read
+                        ? "bg-muted/30 border-primary/40"
+                        : "bg-background"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3">
                         <Avatar className="h-10 w-10 mt-0.5">
-                          <AvatarFallback>{getInitials(messageItem.fromName)}</AvatarFallback>
+                          <AvatarFallback>
+                            {getInitials(messageItem.fromName)}
+                          </AvatarFallback>
                         </Avatar>
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-sm font-semibold">{messageItem.fromName}</p>
-                            <Badge variant="outline">{actorLabel(messageItem.fromActorType)}</Badge>
-                            {isLatest ? <Badge variant="secondary">Latest</Badge> : null}
-                            {messageItem.important ? <Badge variant="destructive">Important</Badge> : null}
+                            <p className="text-sm font-semibold">
+                              {messageItem.fromName}
+                            </p>
+                            <Badge variant="outline">
+                              {actorLabel(messageItem.fromActorType)}
+                            </Badge>
+                            {isLatest ? (
+                              <Badge variant="secondary">Latest</Badge>
+                            ) : null}
+                            {messageItem.important ? (
+                              <Badge variant="destructive">Important</Badge>
+                            ) : null}
                           </div>
-                          <p className="text-xs text-muted-foreground">{messageItem.fromEmail}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {messageItem.fromEmail}
+                          </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-xs text-muted-foreground">{formatDate(messageItem.sentAt)}</p>
-                        <p className="text-xs text-muted-foreground">{formatTime(messageItem.sentAt)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatDate(messageItem.sentAt)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatTime(messageItem.sentAt)}
+                        </p>
                       </div>
                     </div>
 
@@ -638,7 +748,9 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
                       ))}
                     </div>
 
-                    <div className="mt-4 whitespace-pre-wrap text-sm leading-relaxed">{messageItem.body}</div>
+                    <div className="mt-4 whitespace-pre-wrap text-sm leading-relaxed">
+                      {messageItem.body}
+                    </div>
 
                     <div className="mt-4 pt-3 border-t flex items-center gap-1 flex-wrap">
                       <Button
@@ -651,7 +763,9 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
                         }
                         title={messageItem.starred ? "Unstar" : "Star"}
                       >
-                        <Star className={`h-4 w-4 ${messageItem.starred ? "fill-yellow-400 text-yellow-400" : ""}`} />
+                        <Star
+                          className={`h-4 w-4 ${messageItem.starred ? "fill-yellow-400 text-yellow-400" : ""}`}
+                        />
                       </Button>
 
                       <Button
@@ -662,7 +776,11 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
                             important: !messageItem.important,
                           })
                         }
-                        title={messageItem.important ? "Unmark Important" : "Mark Important"}
+                        title={
+                          messageItem.important
+                            ? "Unmark Important"
+                            : "Mark Important"
+                        }
                       >
                         <AlertCircle
                           className={`h-4 w-4 ${messageItem.important ? "fill-red-500 text-red-500" : ""}`}
@@ -677,18 +795,32 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
                             read: !messageItem.read,
                           })
                         }
-                        title={messageItem.read ? "Mark as unread" : "Mark as read"}
+                        title={
+                          messageItem.read ? "Mark as unread" : "Mark as read"
+                        }
                       >
-                        {messageItem.read ? <MailOpen className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
+                        {messageItem.read ? (
+                          <MailOpen className="h-4 w-4" />
+                        ) : (
+                          <Mail className="h-4 w-4" />
+                        )}
                       </Button>
 
                       <div className="flex-1" />
 
-                      <Button variant="outline" size="sm" onClick={() => openReply(messageItem, false)}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openReply(messageItem, false)}
+                      >
                         <Reply className="h-4 w-4 mr-1.5" />
                         Reply
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => openReply(messageItem, true)}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openReply(messageItem, true)}
+                      >
                         <ReplyAll className="h-4 w-4 mr-1.5" />
                         Reply All
                       </Button>
@@ -703,7 +835,9 @@ export function EmailClient({ folder }: { folder: EmailFolder }) {
             <div className="text-center">
               <MailPlus className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>Select a thread to read</p>
-              <p className="text-sm mt-1">or click + to compose a new message</p>
+              <p className="text-sm mt-1">
+                or click + to compose a new message
+              </p>
             </div>
           </div>
         )}
