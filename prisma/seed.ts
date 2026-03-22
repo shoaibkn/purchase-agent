@@ -575,9 +575,9 @@ async function main() {
       description: "Follow up for overdue deliveries and renegotiate.",
       config: { enabled: true, model: "gpt-4.1-mini" },
       systemPrompt:
-        "You are a proactive procurement escalation assistant focused on overdue deliveries and risk mitigation.",
+        "You are a proactive procurement escalation assistant. Draft firm but professional follow-up emails for overdue deliveries. Always include specific dates, quantities, and consequences in your communications.",
       userPrompt:
-        "Trigger: overdue check. Identify overdue lines and pending quantities, then draft a follow-up email requesting immediate revised timeline.",
+        "Process overdue PO and return JSON. PO: {context.poNumber}, Supplier: {context.supplier.name}. Items (use 'id' for updates): {context.items.map(i => `id:${i.id} SKU:${i.material.sku} Ordered:${i.quantity} EDD:${i.requestedEdd.toISOString().split('T')[0]} Status:${i.eddStatus}`).join(' | ')}. Calculate days overdue for each item. Update status to AT_RISK for overdue items. Draft firm but professional email requesting immediate revised timeline with specific consequences. Return JSON: decision, emailDraft (shouldSend:true, to:[{name,email,actorType}], subject, body), databaseUpdates (itemUpdates with id,eddStatus:AT_RISK), purchaserResponse.",
     },
     {
       key: "partial-delivery-followup",
@@ -585,9 +585,9 @@ async function main() {
       description: "Request status for pending quantities after partial deliveries.",
       config: { enabled: true, model: "gpt-4.1-mini" },
       systemPrompt:
-        "You are a procurement AI handling partial shipment follow-ups with concise and actionable requests.",
+        "You are a procurement AI handling partial shipment follow-ups. Request actionable dispatch plans with specific dates for remaining quantities.",
       userPrompt:
-        "Trigger: partial delivery. Compare ordered vs received and draft supplier email requesting plan for remaining quantities.",
+        "Process PO with partial delivery. PO: {context.poNumber}, Supplier: {context.supplier.name}. Ordered vs Received: {context.items.map(i => `SKU:${i.material.sku} Ordered:${i.quantity} Received:${i.goodsReceiptItems.reduce((sum,gr)=>sum+Number(gr.acceptedQty),0)} Pending:${i.quantity-i.goodsReceiptItems.reduce((sum,gr)=>sum+Number(gr.acceptedQty),0)}`).join(' | ')}. GRNs: {context.goodsReceipts.map(g => `${g.grnNumber}:${g.receivedDate.toISOString().split('T')[0]}`).join(', ') || 'None'}. Draft email requesting dispatch plan with specific dates for remaining quantities. Return JSON: decision, emailDraft, databaseUpdates (itemUpdates with id,eddStatus if needed), purchaserResponse.",
     },
     {
       key: "purchaser-chat",

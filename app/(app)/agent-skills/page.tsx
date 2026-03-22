@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Loader2, Play } from "lucide-react";
 
 type AgentSkill = {
   id: string;
@@ -24,6 +25,8 @@ type AgentRun = {
 export default function AgentSkillsPage() {
   const [skills, setSkills] = useState<AgentSkill[]>([]);
   const [runs, setRuns] = useState<AgentRun[]>([]);
+  const [isRunningChecks, setIsRunningChecks] = useState(false);
+  const [checkResult, setCheckResult] = useState<{ overdue: number; partial: number } | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -35,12 +38,55 @@ export default function AgentSkillsPage() {
     });
   }, []);
 
+  async function runScheduledChecks() {
+    setIsRunningChecks(true);
+    setCheckResult(null);
+
+    try {
+      const response = await fetch("/api/agent/run-scheduled", {
+        method: "POST",
+      });
+      const data = await response.json();
+
+      setCheckResult({
+        overdue: data.overdueCount || 0,
+        partial: data.partialCount || 0,
+      });
+
+      const runsResponse = await fetch("/api/agent/runs", { cache: "no-store" });
+      const runsData = await runsResponse.json();
+      setRuns(runsData);
+    } catch (error) {
+      console.error("Failed to run scheduled checks:", error);
+    } finally {
+      setIsRunningChecks(false);
+    }
+  }
+
   return (
     <div className="p-4 space-y-4">
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <CardTitle>Agent Skills</CardTitle>
           <div className="flex items-center gap-2">
+            <Button
+              variant="default"
+              size="sm"
+              onClick={runScheduledChecks}
+              disabled={isRunningChecks}
+            >
+              {isRunningChecks ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Running...
+                </>
+              ) : (
+                <>
+                  <Play className="mr-2 h-4 w-4" />
+                  Run Scheduled Checks
+                </>
+              )}
+            </Button>
             <Button variant="outline" size="sm" asChild>
               <Link href="/agent-skills/configure">Configure</Link>
             </Button>
@@ -52,6 +98,16 @@ export default function AgentSkillsPage() {
             </Button>
           </div>
         </CardHeader>
+        {checkResult && (
+          <CardContent className="pt-0 pb-4">
+            <div className="rounded-md bg-muted p-3 text-sm">
+              <p className="font-medium">Scheduled Checks Result:</p>
+              <p className="text-muted-foreground">
+                Overdue POs: {checkResult.overdue} | Partial Delivery POs: {checkResult.partial}
+              </p>
+            </div>
+          </CardContent>
+        )}
         <CardContent className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
           {skills.map((skill) => (
             <div key={skill.id} className="rounded-md border p-3">
